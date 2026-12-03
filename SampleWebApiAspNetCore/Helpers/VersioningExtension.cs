@@ -1,6 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Versioning;
-using Microsoft.Extensions.DependencyInjection;
+using Asp.Versioning;
 
 namespace SampleWebApiAspNetCore.Helpers
 {
@@ -8,22 +6,23 @@ namespace SampleWebApiAspNetCore.Helpers
     {
         public static void AddVersioning(this IServiceCollection services)
         {
-            services.AddApiVersioning(
-               config =>
-               {
-                   config.ReportApiVersions = true;
-                   config.AssumeDefaultVersionWhenUnspecified = true;
-                   config.DefaultApiVersion = new ApiVersion(1, 0);
-                   config.ApiVersionReader = ApiVersionReader.Combine(new UrlSegmentApiVersionReader(),
-                                                                                        new HeaderApiVersionReader("x-api-version"),
-                                                                                        new MediaTypeApiVersionReader("x-api-version"));
-               });
-            services.AddVersionedApiExplorer(
-                options =>
+            services
+                .AddApiVersioning(options =>
+                {
+                    options.ReportApiVersions = true;
+                    options.AssumeDefaultVersionWhenUnspecified = true;
+                    options.DefaultApiVersion = new ApiVersion(1, 0);
+                    options.ApiVersionReader = ApiVersionReader.Combine(
+                        new UrlSegmentApiVersionReader(),
+                        new HeaderApiVersionReader("x-api-version"),
+                        new MediaTypeApiVersionReader("x-api-version"));
+                })
+                .AddMvc()
+                .AddApiExplorer(options =>
                 {
                     options.GroupNameFormat = "'v'VVV";
 
-                    // note: this option is only necessary when versioning by url segment. the SubstitutionFormat
+                    // only necessary when versioning by url segment. the SubstitutionFormat
                     // can also be used to control the format of the API version in route templates
                     options.SubstituteApiVersionInUrl = true;
                 });
