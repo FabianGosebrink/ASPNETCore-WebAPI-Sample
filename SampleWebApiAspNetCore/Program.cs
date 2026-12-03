@@ -16,6 +16,7 @@ builder.Services.AddControllers()
                     // Resources are expanded into dictionaries to add HATEOAS links,
                     // so camel-case the dictionary keys as well as the property names.
                     options.JsonSerializerOptions.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
+                    options.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
                 });
 
 // One OpenAPI document per API version, rendered with Scalar in Development
@@ -27,7 +28,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddCustomCors("AllowAllOrigins");
 
 builder.Services.AddSingleton<ISeedDataService, SeedDataService>();
-builder.Services.AddScoped<IFoodRepository, FoodSqlRepository>();
+builder.Services.AddScoped<IFoodRepository, FoodRepository>();
 builder.Services.AddScoped<ILinkService, LinkService>();
 
 builder.Services.AddHttpContextAccessor();

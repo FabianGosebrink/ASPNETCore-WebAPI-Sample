@@ -1,25 +1,24 @@
 using Microsoft.EntityFrameworkCore;
 using SampleWebApiAspNetCore.Entities;
 
-namespace SampleWebApiAspNetCore.Repositories
+namespace SampleWebApiAspNetCore.Repositories;
+
+public class FoodDbContext(DbContextOptions<FoodDbContext> options) : DbContext(options)
 {
-    public class FoodDbContext : DbContext
+    public DbSet<FoodEntity> FoodItems { get; set; } = null!;
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        public FoodDbContext(DbContextOptions<FoodDbContext> options)
-            : base(options)
-        {
-        }
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+    }
 
-        public DbSet<FoodEntity> FoodItems { get; set; } = null!;
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<FoodEntity>(food =>
         {
-            modelBuilder.Entity<FoodEntity>(food =>
-            {
-                food.Property(f => f.Name).HasMaxLength(100).IsRequired();
-                // Stored as its name so the data stays readable
-                food.Property(f => f.Type).HasConversion<string>().HasMaxLength(50);
-            });
-        }
+            food.Property(f => f.Name).HasMaxLength(100).IsRequired();
+            // Stored as its name so the data stays readable
+            food.Property(f => f.Type).HasConversion<string>().HasMaxLength(50);
+        });
     }
 }

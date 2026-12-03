@@ -1,49 +1,48 @@
 using Asp.Versioning.ApiExplorer;
 using Microsoft.OpenApi;
 
-namespace SampleWebApiAspNetCore.Helpers
+namespace SampleWebApiAspNetCore.Helpers;
+
+public static class OpenApiExtension
 {
-    public static class OpenApiExtension
+    /// <summary>
+    /// Registers one OpenAPI document per API version, served at /openapi/{documentName}.json.
+    /// </summary>
+    public static void AddVersionedOpenApi(this IServiceCollection services)
     {
-        /// <summary>
-        /// Registers one OpenAPI document per API version, served at /openapi/{documentName}.json.
-        /// </summary>
-        public static void AddVersionedOpenApi(this IServiceCollection services)
+        foreach (var version in ApiVersions.All)
         {
-            foreach (var version in ApiVersions.All)
+            services.AddOpenApi(ApiVersions.DocumentName(version), options =>
             {
-                services.AddOpenApi(ApiVersions.DocumentName(version), options =>
+                options.AddDocumentTransformer((document, context, _) =>
                 {
-                    options.AddDocumentTransformer((document, context, _) =>
-                    {
-                        var description = context.ApplicationServices
-                            .GetRequiredService<IApiVersionDescriptionProvider>()
-                            .ApiVersionDescriptions
-                            .Single(d => d.GroupName == context.DocumentName);
+                    var description = context.ApplicationServices
+                        .GetRequiredService<IApiVersionDescriptionProvider>()
+                        .ApiVersionDescriptions
+                        .Single(d => d.GroupName == context.DocumentName);
 
-                        document.Info = CreateInfoForApiVersion(description);
+                    document.Info = CreateInfoForApiVersion(description);
 
-                        return Task.CompletedTask;
-                    });
+                    return Task.CompletedTask;
                 });
-            }
+            });
         }
+    }
 
-        private static OpenApiInfo CreateInfoForApiVersion(ApiVersionDescription description)
+    private static OpenApiInfo CreateInfoForApiVersion(ApiVersionDescription description)
+    {
+        var info = new OpenApiInfo
         {
-            var info = new OpenApiInfo
-            {
-                Title = "Sample API",
-                Version = description.ApiVersion.ToString(),
-                Description = "A sample application with OpenAPI, Scalar, and API versioning.",
-            };
+            Title = "Sample API",
+            Version = description.ApiVersion.ToString(),
+            Description = "A sample application with OpenAPI, Scalar, and API versioning.",
+        };
 
-            if (description.IsDeprecated)
-            {
-                info.Description += " This API version has been deprecated.";
-            }
-
-            return info;
+        if (description.IsDeprecated)
+        {
+            info.Description += " This API version has been deprecated.";
         }
+
+        return info;
     }
 }

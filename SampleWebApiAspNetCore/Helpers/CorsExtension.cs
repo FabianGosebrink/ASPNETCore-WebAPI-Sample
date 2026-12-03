@@ -1,22 +1,21 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace SampleWebApiAspNetCore.Helpers
+namespace SampleWebApiAspNetCore.Helpers;
+
+public static class CorsExtension
 {
-    public static class CorsExtension
+    public static void AddCustomCors(this IServiceCollection services, string policyName)
     {
-        public static void AddCustomCors(this IServiceCollection services, string policyName)
+        services.AddCors(options =>
         {
-            services.AddCors(options =>
-            {
-                options.AddPolicy(policyName,
-                    builder =>
-                    {
-                        builder
-                            .AllowAnyOrigin()
-                            .AllowAnyHeader()
-                            .AllowAnyMethod();
-                    });
-            });
-        }
+            options.AddPolicy(policyName,
+                builder =>
+                {
+                    builder
+                        .AllowAnyOrigin()
+                        .AllowAnyHeader()
+                        .AllowAnyMethod();
+                });
+        });
     }
 }
