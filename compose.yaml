@@ -1,0 +1,8 @@
+services:
+  webapi:
+    build: .
+    ports:
+      - "5000:8080"
+    environment:
+      # Development enables Swagger UI; remove for production-like behaviour
+      - ASPNETCORE_ENVIRONMENT=Development
