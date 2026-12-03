@@ -17,7 +17,8 @@ namespace SampleWebApiAspNetCore.Repositories
             modelBuilder.Entity<FoodEntity>(food =>
             {
                 food.Property(f => f.Name).HasMaxLength(100).IsRequired();
-                food.Property(f => f.Type).HasMaxLength(50);
+                // Stored as its name so the data stays readable
+                food.Property(f => f.Type).HasConversion<string>().HasMaxLength(50);
             });
         }
     }

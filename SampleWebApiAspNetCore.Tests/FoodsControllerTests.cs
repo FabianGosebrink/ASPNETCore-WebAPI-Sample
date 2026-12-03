@@ -176,7 +176,9 @@ namespace SampleWebApiAspNetCore.Tests
 
         [Theory]
         [InlineData("{\"type\":\"Main\",\"calories\":100}")]
-        [InlineData("{\"name\":\"Soup\",\"calories\":-1}")]
+        [InlineData("{\"name\":\"Soup\",\"type\":\"Starter\",\"calories\":-1}")]
+        [InlineData("{\"name\":\"Soup\",\"calories\":100}")]
+        [InlineData("{\"name\":\"Soup\",\"type\":\"Snack\",\"calories\":100}")]
         public async Task AddFood_InvalidFood_ReturnsBadRequest(string body)
         {
             // Arrange
@@ -233,6 +235,21 @@ namespace SampleWebApiAspNetCore.Tests
             var json = await ReadJsonAsync(response);
             Assert.Equal(5, json["calories"]!.GetValue<int>());
             Assert.Equal("Lasagne", json["name"]!.GetValue<string>());
+        }
+
+        [Fact]
+        public async Task PartiallyUpdateFood_ReplaceType_UpdatesCourse()
+        {
+            // Arrange
+            var patch = JsonPatch("[{\"op\":\"replace\",\"path\":\"/type\",\"value\":\"Dessert\"}]");
+
+            // Act
+            var response = await _client.PatchAsync($"{FoodsUrl}/1", patch, Ct);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var json = await ReadJsonAsync(response);
+            Assert.Equal("Dessert", json["type"]!.GetValue<string>());
         }
 
         [Theory]

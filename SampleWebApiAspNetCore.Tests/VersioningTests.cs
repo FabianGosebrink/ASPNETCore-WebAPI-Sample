@@ -61,6 +61,21 @@ namespace SampleWebApiAspNetCore.Tests
         }
 
         [Fact]
+        public async Task OpenApiDocument_DescribesFoodTypeAsStringEnum()
+        {
+            // Arrange
+            var url = "/openapi/v1.json";
+
+            // Act
+            var response = await _client.GetAsync(url, Ct);
+
+            // Assert
+            var json = JsonNode.Parse(await response.Content.ReadAsStringAsync(Ct))!;
+            var values = json["components"]!["schemas"]!["FoodType"]!["enum"]!.AsArray().Select(v => v!.GetValue<string>());
+            Assert.Equal(["Starter", "Main", "Dessert"], values);
+        }
+
+        [Fact]
         public async Task OpenApiDocument_V1_DoesNotContainV2Paths()
         {
             // Arrange
