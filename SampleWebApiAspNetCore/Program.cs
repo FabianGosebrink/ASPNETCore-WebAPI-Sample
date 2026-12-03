@@ -39,6 +39,7 @@ builder.Services.AddVersioning();
 builder.Services.AddDbContext<FoodDbContext>(opt =>
     opt.UseSqlite(builder.Configuration.GetConnectionString("FoodDatabase")));
 
+TypeAdapterConfig.GlobalSettings.Scan(typeof(Program).Assembly);
 builder.Services.AddMapster();
 
 var app = builder.Build();

@@ -30,7 +30,10 @@ public static class QueryParametersExtensions
     /// Only allows "Field", "Field asc" or "Field desc" for known fields, so the value
     /// can be passed to Dynamic LINQ safely and an unknown field yields a 400 instead of a 500.
     /// </summary>
-    public static bool HasValidOrderBy(this QueryParameters queryParameters)
+    public static bool HasValidOrderBy(this QueryParameters queryParameters) =>
+        queryParameters.HasValidOrderBy(SortableFields);
+
+    public static bool HasValidOrderBy(this QueryParameters queryParameters, IReadOnlyCollection<string> sortableFields)
     {
         var parts = queryParameters.OrderBy.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
@@ -39,7 +42,7 @@ public static class QueryParametersExtensions
             return false;
         }
 
-        var fieldIsKnown = SortableFields.Contains(parts[0], StringComparer.OrdinalIgnoreCase);
+        var fieldIsKnown = sortableFields.Contains(parts[0], StringComparer.OrdinalIgnoreCase);
         var directionIsValid = parts.Length == 1
             || parts[1].Equals("asc", StringComparison.OrdinalIgnoreCase)
             || parts[1].Equals("desc", StringComparison.OrdinalIgnoreCase);

@@ -22,20 +22,6 @@ public class VersioningTests(FoodApiFactory factory) : IClassFixture<FoodApiFact
         Assert.Equal("1.0, 2.0", string.Join(", ", response.Headers.GetValues("api-supported-versions")));
     }
 
-    [Fact]
-    public async Task V2Foods_ReturnsVersionString()
-    {
-        // Arrange
-        var url = "/api/v2/foods";
-
-        // Act
-        var response = await _client.GetAsync(url, Ct);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("2.0", await response.Content.ReadAsStringAsync(Ct));
-    }
-
     [Theory]
     [InlineData("v1", "1.0", "/api/v1/foods")]
     [InlineData("v2", "2.0", "/api/v2/foods")]
