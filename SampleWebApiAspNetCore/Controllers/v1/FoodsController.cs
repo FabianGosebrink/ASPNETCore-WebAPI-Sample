@@ -13,7 +13,7 @@ using System.Text.Json;
 namespace SampleWebApiAspNetCore.Controllers.v1
 {
     [ApiController]
-    [ApiVersion("1.0")]
+    [ApiVersion(ApiVersions.V1)]
     [Route("api/v{version:apiVersion}/[controller]")]
     public class FoodsController : ControllerBase
     {

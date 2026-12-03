@@ -42,12 +42,12 @@ namespace SampleWebApiAspNetCore.Tests
         }
 
         [Theory]
-        [InlineData("v1", "/api/v1/foods")]
-        [InlineData("v2", "/api/v2/foods")]
-        public async Task SwaggerDocument_ContainsVersionedPaths(string group, string expectedPath)
+        [InlineData("v1", "1.0", "/api/v1/foods")]
+        [InlineData("v2", "2.0", "/api/v2/foods")]
+        public async Task OpenApiDocument_ContainsVersionInfoAndPaths(string documentName, string expectedVersion, string expectedPath)
         {
             // Arrange
-            var url = $"/swagger/{group}/swagger.json";
+            var url = $"/openapi/{documentName}.json";
 
             // Act
             var response = await _client.GetAsync(url, Ct);
@@ -55,7 +55,39 @@ namespace SampleWebApiAspNetCore.Tests
             // Assert
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var json = JsonNode.Parse(await response.Content.ReadAsStringAsync(Ct))!;
+            Assert.Equal("Sample API", json["info"]!["title"]!.GetValue<string>());
+            Assert.Equal(expectedVersion, json["info"]!["version"]!.GetValue<string>());
             Assert.NotNull(json["paths"]![expectedPath]);
+        }
+
+        [Fact]
+        public async Task OpenApiDocument_V1_DoesNotContainV2Paths()
+        {
+            // Arrange
+            var url = "/openapi/v1.json";
+
+            // Act
+            var response = await _client.GetAsync(url, Ct);
+
+            // Assert
+            var json = JsonNode.Parse(await response.Content.ReadAsStringAsync(Ct))!;
+            Assert.Null(json["paths"]!["/api/v2/foods"]);
+        }
+
+        [Theory]
+        [InlineData("/scalar/v1")]
+        [InlineData("/scalar/v2")]
+        public async Task ScalarApiReference_IsServed(string url)
+        {
+            // Arrange
+            var request = new HttpRequestMessage(HttpMethod.Get, url);
+
+            // Act
+            var response = await _client.SendAsync(request, Ct);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
         }
     }
 }
