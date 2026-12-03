@@ -14,6 +14,14 @@ Hope this helps.
 dotnet run --project SampleWebApiAspNetCore
 ```
 
+## Tests
+
+```
+dotnet test
+```
+
+The integration tests in `SampleWebApiAspNetCore.Tests` host the API in memory with `WebApplicationFactory` (xUnit v3 on Microsoft.Testing.Platform).
+
 See the examples here: 
 
 ## Versions
