@@ -1,10 +1,11 @@
 ﻿using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
+using SampleWebApiAspNetCore.Helpers;
 
 namespace SampleWebApiAspNetCore.Controllers.v2
 {
     [ApiController]
-    [ApiVersion("2.0")]
+    [ApiVersion(ApiVersions.V2)]
     [Route("api/v{version:apiVersion}/[controller]")]
     public class FoodsController : ControllerBase
     {

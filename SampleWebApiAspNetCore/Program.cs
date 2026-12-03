@@ -1,12 +1,10 @@
 using Mapster;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Newtonsoft.Json.Serialization;
-using SampleWebApiAspNetCore;
 using SampleWebApiAspNetCore.Helpers;
 using SampleWebApiAspNetCore.Repositories;
 using SampleWebApiAspNetCore.Services;
-using Swashbuckle.AspNetCore.SwaggerGen;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,16 +14,14 @@ builder.Services.AddControllers()
                 .AddNewtonsoftJson(options =>
                        options.SerializerSettings.ContractResolver = new CamelCasePropertyNamesContractResolver()); 
 
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+// One OpenAPI document per API version, rendered with Scalar in Development
+builder.Services.AddVersionedOpenApi();
 
 builder.Services.AddCustomCors("AllowAllOrigins");
 
 builder.Services.AddSingleton<ISeedDataService, SeedDataService>();
 builder.Services.AddScoped<IFoodRepository, FoodSqlRepository>();
 builder.Services.AddScoped<ILinkService, LinkService>();
-builder.Services.AddTransient<IConfigureOptions<SwaggerGenOptions>, ConfigureSwaggerOptions>();
 
 builder.Services.AddHttpContextAccessor();
 
@@ -44,18 +40,17 @@ var loggerFactory = app.Services.GetRequiredService<ILoggerFactory>();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(
-        options =>
+    app.MapOpenApi();
+    app.MapScalarApiReference(options =>
+    {
+        options.WithTitle("Sample API");
+
+        foreach (var description in app.DescribeApiVersions())
         {
-            foreach (var description in app.DescribeApiVersions())
-            {
-                options.SwaggerEndpoint(
-                    $"/swagger/{description.GroupName}/swagger.json",
-                    description.GroupName.ToUpperInvariant());
-            }
-        });
-} 
+            options.AddDocument(description.GroupName, description.GroupName.ToUpperInvariant());
+        }
+    });
+}
 else
 {
     app.AddProductionExceptionHandling(loggerFactory);

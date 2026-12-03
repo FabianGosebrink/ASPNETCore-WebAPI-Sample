@@ -1,4 +1,4 @@
-# ASP.NET Core WebApi Sample with HATEOAS, Versioning & Swagger
+# ASP.NET Core WebApi Sample with HATEOAS, Versioning, OpenAPI & Scalar
 
 In this repository I want to give a plain starting point at how to build a WebAPI with ASP.NET Core.
 
@@ -28,15 +28,17 @@ The integration tests in `SampleWebApiAspNetCore.Tests` host the API in memory w
 docker compose up --build
 ```
 
-The API is then available at `http://localhost:5000/api/v1/foods` and Swagger UI at `http://localhost:5000/swagger`.
+The API is then available at `http://localhost:5000/api/v1/foods` and the Scalar API reference at `http://localhost:5000/scalar`.
 
 See the examples here: 
 
 ## Versions
 
-``` http://localhost:5124/swagger ```
+``` http://localhost:5124/scalar ```
 
-![ASPNETCOREWebAPIVersions](./.github/versions.jpg)
+The OpenAPI documents are served at `/openapi/v1.json` and `/openapi/v2.json` (Development only).
+
+![Scalar API reference](./.github/scalar.jpg)
 
 ## GET all Foods
 
