@@ -43,6 +43,19 @@ The database is kept in the `food-data` volume. The API is then available at `ht
 
 See the examples here: 
 
+## API versions
+
+Both versions serve the same foods. v2 shows the kind of breaking change API versioning exists for:
+
+| | v1 (`/api/v1/foods`) | v2 (`/api/v2/foods`) |
+|---|---|---|
+| Collection body | `{ value, links }` | `{ items, pagination, links }` |
+| Paging metadata | `X-Pagination` response header | `pagination` object in the body |
+| Creation time | `created`, can be set by the client | `createdAt`, always set by the server |
+| Sort by creation time | `orderby=created` | `orderby=createdAt` |
+
+The version can also be sent as an `x-api-version` header or media type parameter.
+
 ## Versions
 
 ``` http://localhost:5124/scalar ```
