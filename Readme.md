@@ -6,29 +6,37 @@ This repository contains a controller which is dealing with FoodItems. You can G
 
 Hope this helps.
 
+## Requirements
+
+- [.NET 11 SDK](https://dotnet.microsoft.com/download) (pinned in `global.json`)
+
+```
+dotnet run --project SampleWebApiAspNetCore
+```
+
 See the examples here: 
 
 ## Versions
 
-``` http://localhost:29435/swagger ```
+``` http://localhost:5124/swagger ```
 
 ![ASPNETCOREWebAPIVersions](./.github/versions.jpg)
 
 ## GET all Foods
 
-``` http://localhost:29435/api/v1/foods ```
+``` http://localhost:5124/api/v1/foods ```
 
 ![ASPNETCOREWebAPIGET](./.github/get.jpg)
 
 ## GET single food
 
-``` http://localhost:29435/api/v1/foods/2 ```
+``` http://localhost:5124/api/v1/foods/2 ```
 
 ![ASPNETCOREWebAPIGET](./.github/getSingle.jpg)
 
 ## POST a foodItem
 
-``` http://localhost:29435/api/v1/foods ```
+``` http://localhost:5124/api/v1/foods ```
 
 ```javascript
   {
@@ -43,7 +51,7 @@ See the examples here:
 
 ## PUT a foodItem
 
-``` http://localhost:29435/api/v1/foods/5 ```
+``` http://localhost:5124/api/v1/foods/5 ```
 
 ``` javascript
 {
@@ -59,7 +67,7 @@ See the examples here:
 
 ## PATCH a foodItem
 
-``` http://localhost:29435/api/v1/foods/5 ```
+``` http://localhost:5124/api/v1/foods/5 ```
 
 ``` javascript
 [
@@ -71,7 +79,7 @@ See the examples here:
 
 ## DELETE a foodItem
 
-``` http://localhost:29435/api/v1/foods/5 ```
+``` http://localhost:5124/api/v1/foods/5 ```
 
 
 ![ASPNETCOREWebAPIGET](./.github/delete.jpg)
