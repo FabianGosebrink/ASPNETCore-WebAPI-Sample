@@ -1,151 +1,87 @@
-﻿using Asp.Versioning;
-using Microsoft.AspNetCore.Mvc;
-using SampleWebApiAspNetCore.Models;
+using Asp.Versioning;
 using SampleWebApiAspNetCore.Helpers;
-using System.Reflection;
-using Microsoft.AspNetCore.Mvc.Routing;
-using Microsoft.AspNetCore.Mvc.Infrastructure;
+using SampleWebApiAspNetCore.Models;
+using FoodsController = SampleWebApiAspNetCore.Controllers.v1.FoodsController;
 
 namespace SampleWebApiAspNetCore.Services
 {
-    public class LinkService<T> : ILinkService<T>
+    public class LinkService : ILinkService
     {
-        private readonly IUrlHelper _urlHelper;
+        private readonly LinkGenerator _linkGenerator;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public LinkService(IUrlHelperFactory urlHelperFactory, IActionContextAccessor actionContextAccessor)
+        public LinkService(LinkGenerator linkGenerator, IHttpContextAccessor httpContextAccessor)
         {
-            _urlHelper = urlHelperFactory.GetUrlHelper(actionContextAccessor.ActionContext);
+            _linkGenerator = linkGenerator;
+            _httpContextAccessor = httpContextAccessor;
         }
 
         public List<LinkDto> CreateLinksForCollection(QueryParameters queryParameters, int totalCount, ApiVersion version)
         {
-            Type controllerType = (typeof(T));
-            MethodInfo[] methods = controllerType.GetMethods();
-
-            var links = new List<LinkDto>();
-            var getAllMethodName = GetMethod(methods, typeof(HttpGetAttribute), 0);
-
-            // self 
-            links.Add(new LinkDto(_urlHelper.Link(getAllMethodName, new
+            var links = new List<LinkDto>
             {
-                pagecount = queryParameters.PageCount,
-                page = queryParameters.Page,
-                orderby = queryParameters.OrderBy
-            }), "self", "GET"));
-
-            links.Add(new LinkDto(_urlHelper.Link(getAllMethodName, new
-            {
-                pagecount = queryParameters.PageCount,
-                page = 1,
-                orderby = queryParameters.OrderBy
-            }), "first", "GET"));
-
-            links.Add(new LinkDto(_urlHelper.Link(getAllMethodName, new
-            {
-                pagecount = queryParameters.PageCount,
-                page = queryParameters.GetTotalPages(totalCount),
-                orderby = queryParameters.OrderBy
-            }), "last", "GET"));
+                new(CreatePageLink(queryParameters, queryParameters.Page, version), "self", "GET"),
+                new(CreatePageLink(queryParameters, 1, version), "first", "GET"),
+                new(CreatePageLink(queryParameters, Math.Max(1, queryParameters.GetTotalPages(totalCount)), version), "last", "GET")
+            };
 
             if (queryParameters.HasNext(totalCount))
             {
-                links.Add(new LinkDto(_urlHelper.Link(getAllMethodName, new
-                {
-                    pagecount = queryParameters.PageCount,
-                    page = queryParameters.Page + 1,
-                    orderby = queryParameters.OrderBy
-                }), "next", "GET"));
+                links.Add(new LinkDto(CreatePageLink(queryParameters, queryParameters.Page + 1, version), "next", "GET"));
             }
 
             if (queryParameters.HasPrevious())
             {
-                links.Add(new LinkDto(_urlHelper.Link(getAllMethodName, new
-                {
-                    pagecount = queryParameters.PageCount,
-                    page = queryParameters.Page - 1,
-                    orderby = queryParameters.OrderBy
-                }), "previous", "GET"));
+                links.Add(new LinkDto(CreatePageLink(queryParameters, queryParameters.Page - 1, version), "previous", "GET"));
             }
 
-            var posturl = _urlHelper.Link(GetMethod(methods, typeof(HttpPostAttribute)), new { version = version.ToString() });
-
-            links.Add(
-               new LinkDto(posturl,
-               "create",
-               "POST"));
+            links.Add(new LinkDto(CreateLink(nameof(FoodsController.AddFood), new { version = version.ToString() }), "create", "POST"));
 
             return links;
         }
 
-        public object ExpandSingleFoodItem(object resource, int identifier, ApiVersion version)
+        public IDictionary<string, object?> ExpandSingleFoodItem(object resource, int identifier, ApiVersion version)
         {
-            var resourceToReturn = resource.ToDynamic() as IDictionary<string, object>;
+            var resourceToReturn = resource.ToDynamic();
 
-            var links = GetLinksForSingleItem(identifier, version);
-
-            resourceToReturn.Add("links", links);
+            resourceToReturn.Add("links", GetLinksForSingleItem(identifier, version));
 
             return resourceToReturn;
         }
 
-
         private IEnumerable<LinkDto> GetLinksForSingleItem(int id, ApiVersion version)
         {
-            Type myType = (typeof(T));
-            MethodInfo[] methods = myType.GetMethods();
-            var links = new List<LinkDto>();
+            var routeValues = new { version = version.ToString(), id };
 
-            var getLink = _urlHelper.Link(GetMethod(methods, typeof(HttpGetAttribute), 1), new { version = version.ToString(), id = id });
-            links.Add(new LinkDto(getLink, "self", "GET"));
-
-            var deleteLink = _urlHelper.Link(GetMethod(methods, typeof(HttpDeleteAttribute)), new { version = version.ToString(), id = id });
-            links.Add(
-              new LinkDto(deleteLink,
-              "delete",
-              "DELETE"));
-
-            var createLink = _urlHelper.Link(GetMethod(methods, typeof(HttpPostAttribute)), new { version = version.ToString() });
-            links.Add(
-              new LinkDto(createLink,
-              "create_food",
-              "POST"));
-
-            var updateLink = _urlHelper.Link(GetMethod(methods, typeof(HttpPutAttribute)), new { version = version.ToString(), id = id });
-            links.Add(
-               new LinkDto(updateLink,
-               "update_food",
-               "PUT"));
-
-            return links;
+            return new List<LinkDto>
+            {
+                new(CreateLink(nameof(FoodsController.GetSingleFood), routeValues), "self", "GET"),
+                new(CreateLink(nameof(FoodsController.RemoveFood), routeValues), "delete", "DELETE"),
+                new(CreateLink(nameof(FoodsController.AddFood), new { version = version.ToString() }), "create_food", "POST"),
+                new(CreateLink(nameof(FoodsController.UpdateFood), routeValues), "update_food", "PUT"),
+                new(CreateLink(nameof(FoodsController.PartiallyUpdateFood), routeValues), "patch_food", "PATCH")
+            };
         }
 
-        private string GetMethod(MethodInfo[] methods, Type type, int routeParamsLength = 0)
+        private string CreatePageLink(QueryParameters queryParameters, int page, ApiVersion version)
         {
-            var filteredMethods = methods.Where(m => m.GetCustomAttributes(type, false).Length > 0).ToArray();
-
-            if (filteredMethods.Length == 0)
+            return CreateLink(nameof(FoodsController.GetAllFoods), new
             {
-                return "";
-            }
+                version = version.ToString(),
+                pagecount = queryParameters.PageCount,
+                page,
+                orderby = queryParameters.OrderBy,
+                query = queryParameters.HasQuery() ? queryParameters.Query : null
+            });
+        }
 
-            if (routeParamsLength == 0)
-            {
-                var toReturn = filteredMethods.FirstOrDefault();
+        private string CreateLink(string routeName, object values)
+        {
+            var httpContext = _httpContextAccessor.HttpContext
+                ?? throw new InvalidOperationException("Links can only be created during an HTTP request.");
 
-                return toReturn is not null ? toReturn.Name : "";
-            }
-
-            foreach (var method in filteredMethods)
-            {
-                var routeAttribs = method.GetCustomAttributes(typeof(RouteAttribute));
-
-                if (routeAttribs.Count() == routeParamsLength)
-                {
-                    return method.Name;
-                }
-            }
-
-            return "";
+            return _linkGenerator.GetUriByName(httpContext, routeName, values)
+                ?? throw new InvalidOperationException($"No route named '{routeName}' could be found.");
         }
     }
 }

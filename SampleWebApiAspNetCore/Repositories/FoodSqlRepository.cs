@@ -1,4 +1,4 @@
-﻿using SampleWebApiAspNetCore.Entities;
+using SampleWebApiAspNetCore.Entities;
 using SampleWebApiAspNetCore.Helpers;
 using SampleWebApiAspNetCore.Models;
 using System.Linq.Dynamic.Core;
@@ -14,7 +14,7 @@ namespace SampleWebApiAspNetCore.Repositories
             _foodDbContext = foodDbContext;
         }
 
-        public FoodEntity GetSingle(int id)
+        public FoodEntity? GetSingle(int id)
         {
             return _foodDbContext.FoodItems.FirstOrDefault(x => x.Id == id);
         }
@@ -24,13 +24,12 @@ namespace SampleWebApiAspNetCore.Repositories
             _foodDbContext.FoodItems.Add(item);
         }
 
-        public void Delete(int id)
+        public void Delete(FoodEntity item)
         {
-            FoodEntity foodItem = GetSingle(id);
-            _foodDbContext.FoodItems.Remove(foodItem);
+            _foodDbContext.FoodItems.Remove(item);
         }
 
-        public FoodEntity Update(int id, FoodEntity item)
+        public FoodEntity Update(FoodEntity item)
         {
             _foodDbContext.FoodItems.Update(item);
             return item;
@@ -38,43 +37,49 @@ namespace SampleWebApiAspNetCore.Repositories
 
         public IQueryable<FoodEntity> GetAll(QueryParameters queryParameters)
         {
-            IQueryable<FoodEntity> _allItems = _foodDbContext.FoodItems.OrderBy(queryParameters.OrderBy,
-              queryParameters.IsDescending());
-
-            if (queryParameters.HasQuery())
-            {
-                _allItems = _allItems
-                    .Where(x => x.Calories.ToString().Contains(queryParameters.Query.ToLowerInvariant())
-                    || x.Name.ToLowerInvariant().Contains(queryParameters.Query.ToLowerInvariant()));
-            }
-
-            return _allItems
+            return Filter(queryParameters)
+                .OrderBy(queryParameters.OrderBy)
                 .Skip(queryParameters.PageCount * (queryParameters.Page - 1))
                 .Take(queryParameters.PageCount);
         }
 
-        public int Count()
+        public int Count(QueryParameters queryParameters)
         {
-            return _foodDbContext.FoodItems.Count();
+            return Filter(queryParameters).Count();
         }
 
         public bool Save()
         {
-            return (_foodDbContext.SaveChanges() >= 0);
+            return _foodDbContext.SaveChanges() >= 0;
         }
 
         public ICollection<FoodEntity> GetRandomMeal()
         {
-            List<FoodEntity> toReturn = new List<FoodEntity>();
-
-            toReturn.Add(GetRandomItem("Starter"));
-            toReturn.Add(GetRandomItem("Main"));
-            toReturn.Add(GetRandomItem("Dessert"));
-
-            return toReturn;
+            // A course is skipped when there is no food of that type yet.
+            return new[] { "Starter", "Main", "Dessert" }
+                .Select(GetRandomItem)
+                .OfType<FoodEntity>()
+                .ToList();
         }
 
-        private FoodEntity GetRandomItem(string type)
+        private IQueryable<FoodEntity> Filter(QueryParameters queryParameters)
+        {
+            IQueryable<FoodEntity> items = _foodDbContext.FoodItems;
+
+            if (queryParameters.HasQuery())
+            {
+                // ToLower() and int.ToString() can be translated to SQL by relational providers,
+                // unlike ToLowerInvariant().
+                var query = queryParameters.Query!.Trim().ToLower();
+
+                items = items.Where(x => x.Calories.ToString().Contains(query)
+                    || (x.Name != null && x.Name.ToLower().Contains(query)));
+            }
+
+            return items;
+        }
+
+        private FoodEntity? GetRandomItem(string type)
         {
             return _foodDbContext.FoodItems
                 .Where(x => x.Type == type)
