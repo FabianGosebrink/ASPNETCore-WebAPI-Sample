@@ -50,9 +50,9 @@ namespace SampleWebApiAspNetCore.Repositories
             return Filter(queryParameters).CountAsync(cancellationToken);
         }
 
-        public async Task<bool> SaveAsync(CancellationToken cancellationToken = default)
+        public Task SaveAsync(CancellationToken cancellationToken = default)
         {
-            return await _foodDbContext.SaveChangesAsync(cancellationToken) >= 0;
+            return _foodDbContext.SaveChangesAsync(cancellationToken);
         }
 
         public async Task<List<FoodEntity>> GetRandomMealAsync(CancellationToken cancellationToken = default)

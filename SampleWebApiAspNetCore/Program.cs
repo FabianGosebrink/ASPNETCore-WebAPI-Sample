@@ -21,6 +21,9 @@ builder.Services.AddControllers()
 // One OpenAPI document per API version, rendered with Scalar in Development
 builder.Services.AddVersionedOpenApi();
 
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 builder.Services.AddCustomCors("AllowAllOrigins");
 
 builder.Services.AddSingleton<ISeedDataService, SeedDataService>();
@@ -39,9 +42,10 @@ builder.Services.AddMapster();
 
 var app = builder.Build();
 
-var loggerFactory = app.Services.GetRequiredService<ILoggerFactory>();
-
 // Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -54,10 +58,6 @@ if (app.Environment.IsDevelopment())
             options.AddDocument(description.GroupName, description.GroupName.ToUpperInvariant());
         }
     });
-}
-else
-{
-    app.AddProductionExceptionHandling(loggerFactory);
 }
 
 await app.InitializeDatabaseAsync();
