@@ -5,13 +5,13 @@ namespace SampleWebApiAspNetCore.Repositories
 {
     public interface IFoodRepository
     {
-        FoodEntity? GetSingle(int id);
+        Task<FoodEntity?> GetSingleAsync(int id, CancellationToken cancellationToken = default);
         void Add(FoodEntity item);
         void Delete(FoodEntity item);
         FoodEntity Update(FoodEntity item);
-        IQueryable<FoodEntity> GetAll(QueryParameters queryParameters);
-        ICollection<FoodEntity> GetRandomMeal();
-        int Count(QueryParameters queryParameters);
-        bool Save();
+        Task<List<FoodEntity>> GetAllAsync(QueryParameters queryParameters, CancellationToken cancellationToken = default);
+        Task<List<FoodEntity>> GetRandomMealAsync(CancellationToken cancellationToken = default);
+        Task<int> CountAsync(QueryParameters queryParameters, CancellationToken cancellationToken = default);
+        Task<bool> SaveAsync(CancellationToken cancellationToken = default);
     }
 }
