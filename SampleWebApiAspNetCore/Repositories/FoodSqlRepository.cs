@@ -94,7 +94,7 @@ namespace SampleWebApiAspNetCore.Repositories
         {
             return _foodDbContext.FoodItems
                 .Where(x => x.Type == type)
-                .OrderBy(o => Guid.NewGuid())
+                .OrderBy(o => EF.Functions.Random())
                 .FirstOrDefaultAsync(cancellationToken);
         }
     }

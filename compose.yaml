@@ -6,3 +6,8 @@ services:
     environment:
       # Development enables the OpenAPI documents and Scalar UI; remove for production-like behaviour
       - ASPNETCORE_ENVIRONMENT=Development
+    volumes:
+      - food-data:/app/data
+
+volumes:
+  food-data:

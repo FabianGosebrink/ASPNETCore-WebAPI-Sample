@@ -33,7 +33,7 @@ builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddVersioning();
 
 builder.Services.AddDbContext<FoodDbContext>(opt =>
-    opt.UseInMemoryDatabase("FoodDatabase"));
+    opt.UseSqlite(builder.Configuration.GetConnectionString("FoodDatabase")));
 
 builder.Services.AddMapster();
 
@@ -60,8 +60,7 @@ else
     app.AddProductionExceptionHandling(loggerFactory);
 }
 
-// The in-memory database starts empty on every run, so seed it in all environments.
-app.SeedData();
+await app.InitializeDatabaseAsync();
 
 app.UseCors("AllowAllOrigins");
 app.UseHttpsRedirection();
@@ -70,4 +69,4 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.Run();
+await app.RunAsync();
