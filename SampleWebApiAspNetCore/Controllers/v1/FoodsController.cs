@@ -95,10 +95,7 @@ namespace SampleWebApiAspNetCore.Controllers.v1
 
             _foodRepository.Add(toAdd);
 
-            if (!await _foodRepository.SaveAsync(cancellationToken))
-            {
-                throw new Exception("Creating a fooditem failed on save.");
-            }
+            await _foodRepository.SaveAsync(cancellationToken);
 
             FoodDto foodDto = _mapper.Map<FoodDto>(toAdd);
 
@@ -129,10 +126,7 @@ namespace SampleWebApiAspNetCore.Controllers.v1
             _mapper.Map(foodUpdateDto, existingEntity);
             FoodEntity updated = _foodRepository.Update(existingEntity);
 
-            if (!await _foodRepository.SaveAsync(cancellationToken))
-            {
-                throw new Exception("Updating a fooditem failed on save.");
-            }
+            await _foodRepository.SaveAsync(cancellationToken);
 
             FoodDto foodDto = _mapper.Map<FoodDto>(updated);
 
@@ -152,10 +146,7 @@ namespace SampleWebApiAspNetCore.Controllers.v1
 
             _foodRepository.Delete(foodItem);
 
-            if (!await _foodRepository.SaveAsync(cancellationToken))
-            {
-                throw new Exception("Deleting a fooditem failed on save.");
-            }
+            await _foodRepository.SaveAsync(cancellationToken);
 
             return NoContent();
         }
@@ -181,10 +172,7 @@ namespace SampleWebApiAspNetCore.Controllers.v1
 
             _foodRepository.Update(existingFoodItem);
 
-            if (!await _foodRepository.SaveAsync(cancellationToken))
-            {
-                throw new Exception("Updating a fooditem failed on save.");
-            }
+            await _foodRepository.SaveAsync(cancellationToken);
 
             FoodDto foodDto = _mapper.Map<FoodDto>(existingFoodItem);
 

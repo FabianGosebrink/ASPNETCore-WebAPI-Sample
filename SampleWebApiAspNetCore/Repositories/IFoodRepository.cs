@@ -12,6 +12,6 @@ namespace SampleWebApiAspNetCore.Repositories
         Task<List<FoodEntity>> GetAllAsync(QueryParameters queryParameters, CancellationToken cancellationToken = default);
         Task<List<FoodEntity>> GetRandomMealAsync(CancellationToken cancellationToken = default);
         Task<int> CountAsync(QueryParameters queryParameters, CancellationToken cancellationToken = default);
-        Task<bool> SaveAsync(CancellationToken cancellationToken = default);
+        Task SaveAsync(CancellationToken cancellationToken = default);
     }
 }
