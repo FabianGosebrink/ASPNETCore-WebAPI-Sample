@@ -1,18 +1,28 @@
-﻿using SampleWebApiAspNetCore.Entities;
+using Microsoft.EntityFrameworkCore;
+using SampleWebApiAspNetCore.Entities;
 using SampleWebApiAspNetCore.Repositories;
 
 namespace SampleWebApiAspNetCore.Services
 {
     public class SeedDataService : ISeedDataService
     {
-        public void Initialize(FoodDbContext context)
+        public async Task InitializeAsync(FoodDbContext context, CancellationToken cancellationToken = default)
         {
-            context.FoodItems.Add(new FoodEntity() { Calories = 1000, Type = "Starter", Name = "Lasagne", Created = DateTime.Now });
-            context.FoodItems.Add(new FoodEntity() { Calories = 1100, Type = "Main", Name = "Hamburger", Created = DateTime.Now });
-            context.FoodItems.Add(new FoodEntity() { Calories = 1200, Type = "Dessert", Name = "Spaghetti", Created = DateTime.Now });
-            context.FoodItems.Add(new FoodEntity() { Calories = 1300, Type = "Starter", Name = "Pizza", Created = DateTime.Now });
+            // The database file survives restarts, so only seed an empty database.
+            if (await context.FoodItems.AnyAsync(cancellationToken))
+            {
+                return;
+            }
 
-            context.SaveChanges();
+            var now = DateTime.UtcNow;
+
+            context.FoodItems.AddRange(
+                new FoodEntity { Calories = 1000, Type = "Starter", Name = "Lasagne", Created = now },
+                new FoodEntity { Calories = 1100, Type = "Main", Name = "Hamburger", Created = now },
+                new FoodEntity { Calories = 1200, Type = "Dessert", Name = "Spaghetti", Created = now },
+                new FoodEntity { Calories = 1300, Type = "Starter", Name = "Pizza", Created = now });
+
+            await context.SaveChangesAsync(cancellationToken);
         }
     }
 }

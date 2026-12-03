@@ -1,9 +1,9 @@
-﻿using SampleWebApiAspNetCore.Repositories;
+using SampleWebApiAspNetCore.Repositories;
 
 namespace SampleWebApiAspNetCore.Services
 {
     public interface ISeedDataService
     {
-        void Initialize(FoodDbContext context);
+        Task InitializeAsync(FoodDbContext context, CancellationToken cancellationToken = default);
     }
 }

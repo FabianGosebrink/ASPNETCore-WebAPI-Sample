@@ -213,3 +213,8 @@ ModelManifest.xml
 
 # JetBrains Rider
 .idea/
+
+# Local SQLite database
+*.db
+*.db-shm
+*.db-wal

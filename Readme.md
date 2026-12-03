@@ -14,13 +14,24 @@ Hope this helps.
 dotnet run --project SampleWebApiAspNetCore
 ```
 
+## Database
+
+The API stores its data in SQLite (`food.db` next to the app, configured by `ConnectionStrings:FoodDatabase`). EF Core migrations are applied and sample data is seeded on startup.
+
+To change the model, add a migration with the local `dotnet-ef` tool:
+
+```
+dotnet tool restore
+dotnet ef migrations add <Name> --project SampleWebApiAspNetCore --output-dir Repositories/Migrations
+```
+
 ## Tests
 
 ```
 dotnet test
 ```
 
-The integration tests in `SampleWebApiAspNetCore.Tests` host the API in memory with `WebApplicationFactory` (xUnit v3 on Microsoft.Testing.Platform).
+The integration tests in `SampleWebApiAspNetCore.Tests` host the API in memory with `WebApplicationFactory` against an in-memory SQLite database (xUnit v3 on Microsoft.Testing.Platform).
 
 ## Docker
 
@@ -28,7 +39,7 @@ The integration tests in `SampleWebApiAspNetCore.Tests` host the API in memory w
 docker compose up --build
 ```
 
-The API is then available at `http://localhost:5000/api/v1/foods` and the Scalar API reference at `http://localhost:5000/scalar`.
+The database is kept in the `food-data` volume. The API is then available at `http://localhost:5000/api/v1/foods` and the Scalar API reference at `http://localhost:5000/scalar`.
 
 See the examples here: 
 
