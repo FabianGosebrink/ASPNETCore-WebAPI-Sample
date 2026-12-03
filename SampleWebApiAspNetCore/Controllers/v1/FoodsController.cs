@@ -1,14 +1,14 @@
-﻿using Asp.Versioning;
+using Asp.Versioning;
+using MapsterMapper;
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using SampleWebApiAspNetCore.Dtos;
 using SampleWebApiAspNetCore.Entities;
 using SampleWebApiAspNetCore.Helpers;
-using SampleWebApiAspNetCore.Services;
 using SampleWebApiAspNetCore.Models;
 using SampleWebApiAspNetCore.Repositories;
+using SampleWebApiAspNetCore.Services;
 using System.Text.Json;
-using MapsterMapper;
 
 namespace SampleWebApiAspNetCore.Controllers.v1
 {
@@ -19,12 +19,12 @@ namespace SampleWebApiAspNetCore.Controllers.v1
     {
         private readonly IFoodRepository _foodRepository;
         private readonly IMapper _mapper;
-        private readonly ILinkService<FoodsController> _linkService;
+        private readonly ILinkService _linkService;
 
         public FoodsController(
             IFoodRepository foodRepository,
             IMapper mapper,
-            ILinkService<FoodsController> linkService)
+            ILinkService linkService)
         {
             _foodRepository = foodRepository;
             _mapper = mapper;
@@ -34,9 +34,16 @@ namespace SampleWebApiAspNetCore.Controllers.v1
         [HttpGet(Name = nameof(GetAllFoods))]
         public ActionResult GetAllFoods(ApiVersion version, [FromQuery] QueryParameters queryParameters)
         {
+            if (!queryParameters.HasValidOrderBy())
+            {
+                ModelState.AddModelError(nameof(QueryParameters.OrderBy),
+                    "OrderBy must be one of Id, Name, Type, Calories or Created, optionally followed by 'asc' or 'desc'.");
+                return ValidationProblem(ModelState);
+            }
+
             List<FoodEntity> foodItems = _foodRepository.GetAll(queryParameters).ToList();
 
-            var allItemCount = _foodRepository.Count();
+            var allItemCount = _foodRepository.Count(queryParameters);
 
             var paginationMetadata = new
             {
@@ -46,10 +53,12 @@ namespace SampleWebApiAspNetCore.Controllers.v1
                 totalPages = queryParameters.GetTotalPages(allItemCount)
             };
 
-            Response.Headers.Add("X-Pagination", JsonSerializer.Serialize(paginationMetadata));
+            Response.Headers["X-Pagination"] = JsonSerializer.Serialize(paginationMetadata);
 
             var links = _linkService.CreateLinksForCollection(queryParameters, allItemCount, version);
-            var toReturn = foodItems.Select(x => _linkService.ExpandSingleFoodItem(x, x.Id, version));
+            var toReturn = foodItems
+                .Select(x => _mapper.Map<FoodDto>(x))
+                .Select(x => _linkService.ExpandSingleFoodItem(x, x.Id, version));
 
             return Ok(new
             {
@@ -62,7 +71,7 @@ namespace SampleWebApiAspNetCore.Controllers.v1
         [Route("{id:int}", Name = nameof(GetSingleFood))]
         public ActionResult GetSingleFood(ApiVersion version, int id)
         {
-            FoodEntity foodItem = _foodRepository.GetSingle(id);
+            FoodEntity? foodItem = _foodRepository.GetSingle(id);
 
             if (foodItem == null)
             {
@@ -77,12 +86,12 @@ namespace SampleWebApiAspNetCore.Controllers.v1
         [HttpPost(Name = nameof(AddFood))]
         public ActionResult<FoodDto> AddFood(ApiVersion version, [FromBody] FoodCreateDto foodCreateDto)
         {
-            if (foodCreateDto == null)
-            {
-                return BadRequest();
-            }
-
             FoodEntity toAdd = _mapper.Map<FoodEntity>(foodCreateDto);
+
+            if (toAdd.Created == default)
+            {
+                toAdd.Created = DateTime.UtcNow;
+            }
 
             _foodRepository.Add(toAdd);
 
@@ -91,23 +100,17 @@ namespace SampleWebApiAspNetCore.Controllers.v1
                 throw new Exception("Creating a fooditem failed on save.");
             }
 
-            FoodEntity newFoodItem = _foodRepository.GetSingle(toAdd.Id);
-            FoodDto foodDto = _mapper.Map<FoodDto>(newFoodItem);
+            FoodDto foodDto = _mapper.Map<FoodDto>(toAdd);
 
             return CreatedAtRoute(nameof(GetSingleFood),
-                new { version = version.ToString(), id = newFoodItem.Id },
+                new { version = version.ToString(), id = foodDto.Id },
                 _linkService.ExpandSingleFoodItem(foodDto, foodDto.Id, version));
         }
 
         [HttpPatch("{id:int}", Name = nameof(PartiallyUpdateFood))]
         public ActionResult<FoodDto> PartiallyUpdateFood(ApiVersion version, int id, [FromBody] JsonPatchDocument<FoodUpdateDto> patchDoc)
         {
-            if (patchDoc == null)
-            {
-                return BadRequest();
-            }
-
-            FoodEntity existingEntity = _foodRepository.GetSingle(id);
+            FoodEntity? existingEntity = _foodRepository.GetSingle(id);
 
             if (existingEntity == null)
             {
@@ -115,17 +118,15 @@ namespace SampleWebApiAspNetCore.Controllers.v1
             }
 
             FoodUpdateDto foodUpdateDto = _mapper.Map<FoodUpdateDto>(existingEntity);
-            patchDoc.ApplyTo(foodUpdateDto);
+            patchDoc.ApplyTo(foodUpdateDto, ModelState);
 
-            TryValidateModel(foodUpdateDto);
-
-            if (!ModelState.IsValid)
+            if (!ModelState.IsValid || !TryValidateModel(foodUpdateDto))
             {
-                return BadRequest(ModelState);
+                return ValidationProblem(ModelState);
             }
 
             _mapper.Map(foodUpdateDto, existingEntity);
-            FoodEntity updated = _foodRepository.Update(id, existingEntity);
+            FoodEntity updated = _foodRepository.Update(existingEntity);
 
             if (!_foodRepository.Save())
             {
@@ -141,14 +142,14 @@ namespace SampleWebApiAspNetCore.Controllers.v1
         [Route("{id:int}", Name = nameof(RemoveFood))]
         public ActionResult RemoveFood(int id)
         {
-            FoodEntity foodItem = _foodRepository.GetSingle(id);
+            FoodEntity? foodItem = _foodRepository.GetSingle(id);
 
             if (foodItem == null)
             {
                 return NotFound();
             }
 
-            _foodRepository.Delete(id);
+            _foodRepository.Delete(foodItem);
 
             if (!_foodRepository.Save())
             {
@@ -162,21 +163,22 @@ namespace SampleWebApiAspNetCore.Controllers.v1
         [Route("{id:int}", Name = nameof(UpdateFood))]
         public ActionResult<FoodDto> UpdateFood(ApiVersion version, int id, [FromBody] FoodUpdateDto foodUpdateDto)
         {
-            if (foodUpdateDto == null)
-            {
-                return BadRequest();
-            }
-
-            var existingFoodItem = _foodRepository.GetSingle(id);
+            FoodEntity? existingFoodItem = _foodRepository.GetSingle(id);
 
             if (existingFoodItem == null)
             {
                 return NotFound();
             }
 
+            DateTime originalCreated = existingFoodItem.Created;
             _mapper.Map(foodUpdateDto, existingFoodItem);
 
-            _foodRepository.Update(id, existingFoodItem);
+            if (foodUpdateDto.Created == default)
+            {
+                existingFoodItem.Created = originalCreated;
+            }
+
+            _foodRepository.Update(existingFoodItem);
 
             if (!_foodRepository.Save())
             {
@@ -189,16 +191,16 @@ namespace SampleWebApiAspNetCore.Controllers.v1
         }
 
         [HttpGet("GetRandomMeal", Name = nameof(GetRandomMeal))]
-        public ActionResult GetRandomMeal()
+        public ActionResult GetRandomMeal(ApiVersion version)
         {
             ICollection<FoodEntity> foodItems = _foodRepository.GetRandomMeal();
 
             IEnumerable<FoodDto> dtos = foodItems.Select(x => _mapper.Map<FoodDto>(x));
 
-            var links = new List<LinkDto>();
-
-            // self 
-            links.Add(new LinkDto(Url.Link(nameof(GetRandomMeal), null), "self", "GET"));
+            var links = new List<LinkDto>
+            {
+                new(Url.Link(nameof(GetRandomMeal), new { version = version.ToString() })!, "self", "GET")
+            };
 
             return Ok(new
             {
