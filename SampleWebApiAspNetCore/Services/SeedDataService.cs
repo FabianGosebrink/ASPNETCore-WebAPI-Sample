@@ -17,10 +17,10 @@ namespace SampleWebApiAspNetCore.Services
             var now = DateTime.UtcNow;
 
             context.FoodItems.AddRange(
-                new FoodEntity { Calories = 1000, Type = "Starter", Name = "Lasagne", Created = now },
-                new FoodEntity { Calories = 1100, Type = "Main", Name = "Hamburger", Created = now },
-                new FoodEntity { Calories = 1200, Type = "Dessert", Name = "Spaghetti", Created = now },
-                new FoodEntity { Calories = 1300, Type = "Starter", Name = "Pizza", Created = now });
+                new FoodEntity { Calories = 1000, Type = FoodType.Starter, Name = "Lasagne", Created = now },
+                new FoodEntity { Calories = 1100, Type = FoodType.Main, Name = "Hamburger", Created = now },
+                new FoodEntity { Calories = 1200, Type = FoodType.Dessert, Name = "Spaghetti", Created = now },
+                new FoodEntity { Calories = 1300, Type = FoodType.Starter, Name = "Pizza", Created = now });
 
             await context.SaveChangesAsync(cancellationToken);
         }

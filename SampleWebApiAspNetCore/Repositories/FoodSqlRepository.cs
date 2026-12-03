@@ -59,7 +59,7 @@ namespace SampleWebApiAspNetCore.Repositories
         {
             var meal = new List<FoodEntity>();
 
-            foreach (var type in new[] { "Starter", "Main", "Dessert" })
+            foreach (var type in Enum.GetValues<FoodType>())
             {
                 // A course is skipped when there is no food of that type yet.
                 var item = await GetRandomItemAsync(type, cancellationToken);
@@ -90,7 +90,7 @@ namespace SampleWebApiAspNetCore.Repositories
             return items;
         }
 
-        private Task<FoodEntity?> GetRandomItemAsync(string type, CancellationToken cancellationToken)
+        private Task<FoodEntity?> GetRandomItemAsync(FoodType type, CancellationToken cancellationToken)
         {
             return _foodDbContext.FoodItems
                 .Where(x => x.Type == type)
