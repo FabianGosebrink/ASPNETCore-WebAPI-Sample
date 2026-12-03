@@ -1,6 +1,7 @@
 using SampleWebApiAspNetCore.Entities;
 using SampleWebApiAspNetCore.Helpers;
 using SampleWebApiAspNetCore.Models;
+using Microsoft.EntityFrameworkCore;
 using System.Linq.Dynamic.Core;
 
 namespace SampleWebApiAspNetCore.Repositories
@@ -14,9 +15,9 @@ namespace SampleWebApiAspNetCore.Repositories
             _foodDbContext = foodDbContext;
         }
 
-        public FoodEntity? GetSingle(int id)
+        public Task<FoodEntity?> GetSingleAsync(int id, CancellationToken cancellationToken = default)
         {
-            return _foodDbContext.FoodItems.FirstOrDefault(x => x.Id == id);
+            return _foodDbContext.FoodItems.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         }
 
         public void Add(FoodEntity item)
@@ -35,31 +36,41 @@ namespace SampleWebApiAspNetCore.Repositories
             return item;
         }
 
-        public IQueryable<FoodEntity> GetAll(QueryParameters queryParameters)
+        public Task<List<FoodEntity>> GetAllAsync(QueryParameters queryParameters, CancellationToken cancellationToken = default)
         {
             return Filter(queryParameters)
                 .OrderBy(queryParameters.OrderBy)
                 .Skip(queryParameters.PageCount * (queryParameters.Page - 1))
-                .Take(queryParameters.PageCount);
+                .Take(queryParameters.PageCount)
+                .ToListAsync(cancellationToken);
         }
 
-        public int Count(QueryParameters queryParameters)
+        public Task<int> CountAsync(QueryParameters queryParameters, CancellationToken cancellationToken = default)
         {
-            return Filter(queryParameters).Count();
+            return Filter(queryParameters).CountAsync(cancellationToken);
         }
 
-        public bool Save()
+        public async Task<bool> SaveAsync(CancellationToken cancellationToken = default)
         {
-            return _foodDbContext.SaveChanges() >= 0;
+            return await _foodDbContext.SaveChangesAsync(cancellationToken) >= 0;
         }
 
-        public ICollection<FoodEntity> GetRandomMeal()
+        public async Task<List<FoodEntity>> GetRandomMealAsync(CancellationToken cancellationToken = default)
         {
-            // A course is skipped when there is no food of that type yet.
-            return new[] { "Starter", "Main", "Dessert" }
-                .Select(GetRandomItem)
-                .OfType<FoodEntity>()
-                .ToList();
+            var meal = new List<FoodEntity>();
+
+            foreach (var type in new[] { "Starter", "Main", "Dessert" })
+            {
+                // A course is skipped when there is no food of that type yet.
+                var item = await GetRandomItemAsync(type, cancellationToken);
+
+                if (item is not null)
+                {
+                    meal.Add(item);
+                }
+            }
+
+            return meal;
         }
 
         private IQueryable<FoodEntity> Filter(QueryParameters queryParameters)
@@ -79,12 +90,12 @@ namespace SampleWebApiAspNetCore.Repositories
             return items;
         }
 
-        private FoodEntity? GetRandomItem(string type)
+        private Task<FoodEntity?> GetRandomItemAsync(string type, CancellationToken cancellationToken)
         {
             return _foodDbContext.FoodItems
                 .Where(x => x.Type == type)
                 .OrderBy(o => Guid.NewGuid())
-                .FirstOrDefault();
+                .FirstOrDefaultAsync(cancellationToken);
         }
     }
 }

@@ -32,7 +32,7 @@ namespace SampleWebApiAspNetCore.Controllers.v1
         }
 
         [HttpGet(Name = nameof(GetAllFoods))]
-        public ActionResult GetAllFoods(ApiVersion version, [FromQuery] QueryParameters queryParameters)
+        public async Task<ActionResult> GetAllFoods(ApiVersion version, [FromQuery] QueryParameters queryParameters, CancellationToken cancellationToken)
         {
             if (!queryParameters.HasValidOrderBy())
             {
@@ -41,9 +41,9 @@ namespace SampleWebApiAspNetCore.Controllers.v1
                 return ValidationProblem(ModelState);
             }
 
-            List<FoodEntity> foodItems = _foodRepository.GetAll(queryParameters).ToList();
+            List<FoodEntity> foodItems = await _foodRepository.GetAllAsync(queryParameters, cancellationToken);
 
-            var allItemCount = _foodRepository.Count(queryParameters);
+            var allItemCount = await _foodRepository.CountAsync(queryParameters, cancellationToken);
 
             var paginationMetadata = new
             {
@@ -69,9 +69,9 @@ namespace SampleWebApiAspNetCore.Controllers.v1
 
         [HttpGet]
         [Route("{id:int}", Name = nameof(GetSingleFood))]
-        public ActionResult GetSingleFood(ApiVersion version, int id)
+        public async Task<ActionResult> GetSingleFood(ApiVersion version, int id, CancellationToken cancellationToken)
         {
-            FoodEntity? foodItem = _foodRepository.GetSingle(id);
+            FoodEntity? foodItem = await _foodRepository.GetSingleAsync(id, cancellationToken);
 
             if (foodItem == null)
             {
@@ -84,7 +84,7 @@ namespace SampleWebApiAspNetCore.Controllers.v1
         }
 
         [HttpPost(Name = nameof(AddFood))]
-        public ActionResult<FoodDto> AddFood(ApiVersion version, [FromBody] FoodCreateDto foodCreateDto)
+        public async Task<ActionResult<FoodDto>> AddFood(ApiVersion version, [FromBody] FoodCreateDto foodCreateDto, CancellationToken cancellationToken)
         {
             FoodEntity toAdd = _mapper.Map<FoodEntity>(foodCreateDto);
 
@@ -95,7 +95,7 @@ namespace SampleWebApiAspNetCore.Controllers.v1
 
             _foodRepository.Add(toAdd);
 
-            if (!_foodRepository.Save())
+            if (!await _foodRepository.SaveAsync(cancellationToken))
             {
                 throw new Exception("Creating a fooditem failed on save.");
             }
@@ -109,9 +109,9 @@ namespace SampleWebApiAspNetCore.Controllers.v1
 
         [HttpPatch("{id:int}", Name = nameof(PartiallyUpdateFood))]
         [Consumes("application/json-patch+json")]
-        public ActionResult<FoodDto> PartiallyUpdateFood(ApiVersion version, int id, [FromBody] JsonPatchDocument<FoodUpdateDto> patchDoc)
+        public async Task<ActionResult<FoodDto>> PartiallyUpdateFood(ApiVersion version, int id, [FromBody] JsonPatchDocument<FoodUpdateDto> patchDoc, CancellationToken cancellationToken)
         {
-            FoodEntity? existingEntity = _foodRepository.GetSingle(id);
+            FoodEntity? existingEntity = await _foodRepository.GetSingleAsync(id, cancellationToken);
 
             if (existingEntity == null)
             {
@@ -129,7 +129,7 @@ namespace SampleWebApiAspNetCore.Controllers.v1
             _mapper.Map(foodUpdateDto, existingEntity);
             FoodEntity updated = _foodRepository.Update(existingEntity);
 
-            if (!_foodRepository.Save())
+            if (!await _foodRepository.SaveAsync(cancellationToken))
             {
                 throw new Exception("Updating a fooditem failed on save.");
             }
@@ -141,9 +141,9 @@ namespace SampleWebApiAspNetCore.Controllers.v1
 
         [HttpDelete]
         [Route("{id:int}", Name = nameof(RemoveFood))]
-        public ActionResult RemoveFood(int id)
+        public async Task<ActionResult> RemoveFood(int id, CancellationToken cancellationToken)
         {
-            FoodEntity? foodItem = _foodRepository.GetSingle(id);
+            FoodEntity? foodItem = await _foodRepository.GetSingleAsync(id, cancellationToken);
 
             if (foodItem == null)
             {
@@ -152,7 +152,7 @@ namespace SampleWebApiAspNetCore.Controllers.v1
 
             _foodRepository.Delete(foodItem);
 
-            if (!_foodRepository.Save())
+            if (!await _foodRepository.SaveAsync(cancellationToken))
             {
                 throw new Exception("Deleting a fooditem failed on save.");
             }
@@ -162,9 +162,9 @@ namespace SampleWebApiAspNetCore.Controllers.v1
 
         [HttpPut]
         [Route("{id:int}", Name = nameof(UpdateFood))]
-        public ActionResult<FoodDto> UpdateFood(ApiVersion version, int id, [FromBody] FoodUpdateDto foodUpdateDto)
+        public async Task<ActionResult<FoodDto>> UpdateFood(ApiVersion version, int id, [FromBody] FoodUpdateDto foodUpdateDto, CancellationToken cancellationToken)
         {
-            FoodEntity? existingFoodItem = _foodRepository.GetSingle(id);
+            FoodEntity? existingFoodItem = await _foodRepository.GetSingleAsync(id, cancellationToken);
 
             if (existingFoodItem == null)
             {
@@ -181,7 +181,7 @@ namespace SampleWebApiAspNetCore.Controllers.v1
 
             _foodRepository.Update(existingFoodItem);
 
-            if (!_foodRepository.Save())
+            if (!await _foodRepository.SaveAsync(cancellationToken))
             {
                 throw new Exception("Updating a fooditem failed on save.");
             }
@@ -192,9 +192,9 @@ namespace SampleWebApiAspNetCore.Controllers.v1
         }
 
         [HttpGet("GetRandomMeal", Name = nameof(GetRandomMeal))]
-        public ActionResult GetRandomMeal(ApiVersion version)
+        public async Task<ActionResult> GetRandomMeal(ApiVersion version, CancellationToken cancellationToken)
         {
-            ICollection<FoodEntity> foodItems = _foodRepository.GetRandomMeal();
+            List<FoodEntity> foodItems = await _foodRepository.GetRandomMealAsync(cancellationToken);
 
             IEnumerable<FoodDto> dtos = foodItems.Select(x => _mapper.Map<FoodDto>(x));
 
