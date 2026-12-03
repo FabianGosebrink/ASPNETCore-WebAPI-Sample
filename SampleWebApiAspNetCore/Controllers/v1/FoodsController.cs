@@ -1,6 +1,6 @@
 using Asp.Versioning;
 using MapsterMapper;
-using Microsoft.AspNetCore.JsonPatch;
+using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.AspNetCore.Mvc;
 using SampleWebApiAspNetCore.Dtos;
 using SampleWebApiAspNetCore.Entities;
@@ -108,6 +108,7 @@ namespace SampleWebApiAspNetCore.Controllers.v1
         }
 
         [HttpPatch("{id:int}", Name = nameof(PartiallyUpdateFood))]
+        [Consumes("application/json-patch+json")]
         public ActionResult<FoodDto> PartiallyUpdateFood(ApiVersion version, int id, [FromBody] JsonPatchDocument<FoodUpdateDto> patchDoc)
         {
             FoodEntity? existingEntity = _foodRepository.GetSingle(id);
@@ -118,7 +119,7 @@ namespace SampleWebApiAspNetCore.Controllers.v1
             }
 
             FoodUpdateDto foodUpdateDto = _mapper.Map<FoodUpdateDto>(existingEntity);
-            patchDoc.ApplyTo(foodUpdateDto, ModelState);
+            patchDoc.ApplyTo(foodUpdateDto, error => ModelState.AddModelError(error.Operation?.path ?? string.Empty, error.ErrorMessage));
 
             if (!ModelState.IsValid || !TryValidateModel(foodUpdateDto))
             {

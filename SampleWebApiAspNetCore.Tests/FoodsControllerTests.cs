@@ -251,6 +251,19 @@ namespace SampleWebApiAspNetCore.Tests
         }
 
         [Fact]
+        public async Task PartiallyUpdateFood_PlainJsonContentType_ReturnsUnsupportedMediaType()
+        {
+            // Arrange
+            var content = new StringContent("[{\"op\":\"replace\",\"path\":\"/calories\",\"value\":5}]", Encoding.UTF8, "application/json");
+
+            // Act
+            var response = await _client.PatchAsync($"{FoodsUrl}/1", content, Ct);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
+        }
+
+        [Fact]
         public async Task RemoveFood_ExistingId_ReturnsNoContentAndFoodIsGone()
         {
             // Arrange
