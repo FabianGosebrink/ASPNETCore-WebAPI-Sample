@@ -1,25 +1,22 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace SampleWebApiAspNetCore.Models
+namespace SampleWebApiAspNetCore.Models;
+
+public class QueryParameters
 {
-    public class QueryParameters
+    private const int MaxPageCount = 50;
+
+    [Range(1, int.MaxValue)]
+    public int Page { get; set; } = 1;
+
+    [Range(1, MaxPageCount)]
+    public int PageCount
     {
-        private const int maxPageCount = 50;
+        get;
+        set => field = Math.Min(value, MaxPageCount);
+    } = MaxPageCount;
 
-        [Range(1, int.MaxValue)]
-        public int Page { get; set; } = 1;
+    public string? Query { get; set; } = "";
 
-        private int _pageCount = maxPageCount;
-
-        [Range(1, maxPageCount)]
-        public int PageCount
-        {
-            get { return _pageCount; }
-            set { _pageCount = (value > maxPageCount) ? maxPageCount : value; }
-        }
-
-        public string? Query { get; set; } = "";
-
-        public string OrderBy { get; set; } = "Name";
-    }
+    public string OrderBy { get; set; } = "Name";
 }

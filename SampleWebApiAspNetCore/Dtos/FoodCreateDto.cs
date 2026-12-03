@@ -1,21 +1,20 @@
-using SampleWebApiAspNetCore.Entities;
 using System.ComponentModel.DataAnnotations;
+using SampleWebApiAspNetCore.Entities;
 
-namespace SampleWebApiAspNetCore.Dtos
+namespace SampleWebApiAspNetCore.Dtos;
+
+public record FoodCreateDto
 {
-    public class FoodCreateDto
-    {
-        [Required]
-        [StringLength(100)]
-        public string? Name { get; set; }
+    [Required]
+    [StringLength(100)]
+    public string? Name { get; init; }
 
-        // Nullable so that a missing value fails [Required] instead of silently becoming Starter
-        [Required]
-        public FoodType? Type { get; set; }
+    // Nullable so that a missing value fails [Required] instead of silently becoming Starter
+    [Required]
+    public FoodType? Type { get; init; }
 
-        [Range(0, int.MaxValue)]
-        public int Calories { get; set; }
+    [Range(0, int.MaxValue)]
+    public int Calories { get; init; }
 
-        public DateTime Created { get; set; }
-    }
+    public DateTime Created { get; init; }
 }
