@@ -1,0 +1,39 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: sample-webapi:ci
+
+      - name: Smoke test container
+        run: |
+          docker run -d --name api -p 5000:8080 sample-webapi:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:5000/api/v1/foods > /tmp/foods.json && grep -q Lasagne /tmp/foods.json; then
+              cat /tmp/foods.json
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs api
+          exit 1
