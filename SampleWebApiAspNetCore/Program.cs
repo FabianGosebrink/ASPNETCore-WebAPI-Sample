@@ -1,6 +1,6 @@
+using System.Text.Json;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json.Serialization;
 using SampleWebApiAspNetCore.Helpers;
 using SampleWebApiAspNetCore.Repositories;
 using SampleWebApiAspNetCore.Services;
@@ -11,8 +11,12 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers()
-                .AddNewtonsoftJson(options =>
-                       options.SerializerSettings.ContractResolver = new CamelCasePropertyNamesContractResolver()); 
+                .AddJsonOptions(options =>
+                {
+                    // Resources are expanded into dictionaries to add HATEOAS links,
+                    // so camel-case the dictionary keys as well as the property names.
+                    options.JsonSerializerOptions.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
+                });
 
 // One OpenAPI document per API version, rendered with Scalar in Development
 builder.Services.AddVersionedOpenApi();
