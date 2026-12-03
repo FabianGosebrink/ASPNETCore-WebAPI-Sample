@@ -55,13 +55,14 @@ if (app.Environment.IsDevelopment())
                     description.GroupName.ToUpperInvariant());
             }
         });
-
-    app.SeedData();
 } 
 else
 {
     app.AddProductionExceptionHandling(loggerFactory);
 }
+
+// The in-memory database starts empty on every run, so seed it in all environments.
+app.SeedData();
 
 app.UseCors("AllowAllOrigins");
 app.UseHttpsRedirection();

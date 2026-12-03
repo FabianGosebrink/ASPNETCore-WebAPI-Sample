@@ -22,6 +22,14 @@ dotnet test
 
 The integration tests in `SampleWebApiAspNetCore.Tests` host the API in memory with `WebApplicationFactory` (xUnit v3 on Microsoft.Testing.Platform).
 
+## Docker
+
+```
+docker compose up --build
+```
+
+The API is then available at `http://localhost:5000/api/v1/foods` and Swagger UI at `http://localhost:5000/swagger`.
+
 See the examples here: 
 
 ## Versions
