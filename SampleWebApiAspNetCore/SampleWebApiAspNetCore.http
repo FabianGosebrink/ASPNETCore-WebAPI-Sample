@@ -1,0 +1,78 @@
+# Example requests for the Sample API.
+# Run them from Visual Studio, Rider or VS Code (REST Client extension)
+# while the API is running with `dotnet run --project SampleWebApiAspNetCore`.
+
+@baseUrl = http://localhost:5124
+@foodId = 1
+# Set this to the id the POST below returns (5 on a freshly seeded database).
+@newFoodId = 5
+
+### v1: list foods (paging, filtering and sorting are optional)
+GET {{baseUrl}}/api/v1/foods?page=1&pageCount=2&orderby=name%20asc
+Accept: application/json
+
+### v1: search by name, highest calories first
+GET {{baseUrl}}/api/v1/foods?query=burg&orderby=calories%20desc
+Accept: application/json
+
+### v1: get a single food
+GET {{baseUrl}}/api/v1/foods/{{foodId}}
+Accept: application/json
+
+### v1: get a random meal (one starter, one main, one dessert)
+GET {{baseUrl}}/api/v1/foods/GetRandomMeal
+Accept: application/json
+
+### v1: create a food (type is Starter, Main or Dessert; created is optional)
+POST {{baseUrl}}/api/v1/foods
+Content-Type: application/json
+
+{
+  "name": "Lasagne",
+  "type": "Main",
+  "calories": 3000
+}
+
+### v1: replace the food created above
+PUT {{baseUrl}}/api/v1/foods/{{newFoodId}}
+Content-Type: application/json
+
+{
+  "name": "Lasagne2",
+  "type": "Main",
+  "calories": 3000
+}
+
+### v1: partially update the food created above (JSON Patch)
+PATCH {{baseUrl}}/api/v1/foods/{{newFoodId}}
+Content-Type: application/json-patch+json
+
+[
+  { "op": "replace", "path": "/name", "value": "mynewname" }
+]
+
+### v1: delete the food created above
+DELETE {{baseUrl}}/api/v1/foods/{{newFoodId}}
+
+### v1: validation error (returns 400 problem details)
+POST {{baseUrl}}/api/v1/foods
+Content-Type: application/json
+
+{
+  "name": "",
+  "calories": 3000
+}
+
+### v2: list foods (paging metadata in the body)
+GET {{baseUrl}}/api/v2/foods?page=1&pageCount=2&orderby=createdAt%20desc
+Accept: application/json
+
+### v2: create a food (createdAt is set by the server)
+POST {{baseUrl}}/api/v2/foods
+Content-Type: application/json
+
+{
+  "name": "Pizza",
+  "type": "Main",
+  "calories": 1200
+}
